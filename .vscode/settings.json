@@ -1,0 +1,12 @@
+{
+  "latex-workshop.latex.outDir": "latex_output",
+  "latex-workshop.formatting.latex": "latexindent",
+  "editor.formatOnSave": true,
+  "[latex]": {
+    "editor.wordWrap": "on",
+    "editor.wordWrapColumn": 80,
+    "editor.rulers": [
+      80
+    ]
+  }
+}

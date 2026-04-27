@@ -1,0 +1,385 @@
+\documentclass{article}
+
+% Unicode support
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% Watermark
+\usepackage{draftwatermark}
+\SetWatermarkText{DRAFT}
+\SetWatermarkScale{2.1}
+\SetWatermarkAngle{45}
+\SetWatermarkLightness{0.9}
+
+% Language setting
+% Replace `english' with e.g. `spanish' to change the document language
+\usepackage[english]{babel}
+\usepackage{appendix}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{setspace}
+
+\usepackage{footnote}
+\usepackage{physics} % for \vect and \norm
+\usepackage{float}  % to force figure placement with [H]
+
+% Set page size and margins
+% Replace `letterpaper' with `a4paper' for UK/EU standard size
+\usepackage[letterpaper,top=2cm,bottom=2cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
+
+% Useful packages
+\usepackage{amsmath}
+\usepackage{minted}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xurl}
+\usepackage[breaklinks=true]{hyperref}
+\hypersetup{
+    colorlinks=true,
+    allcolors=blue,
+    breaklinks=true
+}
+
+% Configure URL breaking
+\urlstyle{same}
+
+% Code highlighting packages
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\setminted{breaklines=true, fontsize=\small}
+\lstset{breaklines=true, basicstyle=\ttfamily\small}
+\usepackage{xcolor}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{algorithmicx,algorithm}
+\usepackage{algpseudocode}
+\usepackage{hyperref}
+\usepackage{cleveref}
+
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+
+\title{Equivalence Proof: Minimum Internal-Edge Path Problem}
+\title{Advanced Algorithms - Home exam
+}
+\author{Hajj Hassan Nadine}
+\date{\today}
+\begin{document}
+
+\maketitle
+
+\section*{TOOS}
+\begin{itemize}
+    \item Check that the explanation for FPT algorithm is okay and correct
+    \item Add intuition for the heuristic algorithm from richter 2025
+\end{itemize}
+\section*{Acknowledgments}
+
+In completing this project, I consulted various academic sources, all of which are listed in the bibliography below. I also utilized AI assistance to explore potential solution approaches, formalize the mathematical proofs, and review the document for clarity and correctness.
+
+\section*{Introduction}
+
+In this document, I present a detailed proof of the equivalence between the Minimum Internal-Edge Path Problem (MIEPP) and the Generalized Traveling Salesman Path Problem (GTSPP). I start by providing formal definitions of both problems, construct a reduction from MIEPP to GTSPP, and prove that optimal solutions correspond in both directions. I prove that MIEPP is NP-complete. Additionally, I survey existing algorithms for this problem.
+
+\section*{Problem Definitions}
+
+\subsection*{Minimum Internal-Edge Path Problem}
+
+Let $G = (V, E)$ be an undirected graph with non-negative edge costs $c: E \to \mathbb{R}_{\geq 0}$. The vertex set $V$ is partitioned into $n$ disjoint clusters $C_1, C_2, \dots, C_n$. Let $E_{\text{int}} \subseteq E$ be the set of \emph{internal edges}, where an edge $e = (u, v)$ belongs to $E_{\text{int}}$ if both endpoints $u$ and $v$ are in the same cluster $C_i$ for some $i$.
+
+\vspace{1em}
+\noindent
+Given $G$, the clusters $C_1, \dots, C_n$, and internal edges $E_{\text{int}}$, find a path $P$ in $G$ that traverses at least one internal edge from every cluster $C_i$, and among all such paths, minimizes the total cost $\sum_{e \in P} c(e)$. The path may start and end at any vertices in $V$.
+
+\vspace{1em}
+\noindent
+Let $\mathcal{P}_{\text{orig}}$ denote the set of all feasible paths for this problem, and let $\text{OPT}_{\text{orig}} = \min_{P \in \mathcal{P}_{\text{orig}}} c(P)$ be the optimal value.
+
+\subsection*{Intuition for the Reduction}
+
+The reduction from MIEPP to GTSPP works by transforming the core challenge of selecting and connecting internal edges into a simpler node-selection problem. In MIEPP, each cluster requires traversing at least one internal edge, which involves choosing both which edge to use and how to connect it to edges in other clusters. The key insight is to represent each possible traversal of an internal edge (in a specific direction) as a directed node in a new graph. This transforms the problem of "choosing edges and connecting them" into the GTSPP problem of "choosing one node from each cluster set and ordering them optimally," where arc costs capture the shortest-path distances between edge endpoints plus the cost of the next edge itself.
+
+
+\subsection*{GTSPP Instance}
+
+The instance of the Generalized Traveling Salesman Path Problem (GTSPP) is constructed as follows:
+
+\vspace{1em}
+
+\noindent
+For each internal edge $e = (u, v) \in E_{\text{int}}$, two directed nodes are created representing the two possible traversal directions:
+\[
+    a = (u \to v) \quad \text{and} \quad a' = (v \to u),
+\]
+each with associated cost $w(a) = w(a') = c(e)$.
+
+\vspace{1em}
+\noindent
+Let $A$ denote the set of all such nodes, and partition $A$ into $n$ sets $A_1, \dots, A_n$, where $A_i$ contains all directed nodes derived from internal edges in cluster $C_i$. Let $H$ be a complete directed graph on vertex set $A \cup \{s, t\}$, where $s$ and $t$ are "fake" start and end nodes. The arc costs in $H$ are given by the following definitions:
+\begin{align}
+    d(s, a) & = \min_{v \in V} \text{dist}_G(v, \text{start}(a)) + w(a) \quad \text{for all } a \in A, \\
+    d(a, b) & = \text{dist}_G(\text{end}(a), \text{start}(b)) + w(b) \quad \text{for all } a, b \in A, \\
+    d(a, t) & = 0 \quad \text{for all } a \in A.
+\end{align}
+
+\vspace{1em}
+\noindent
+For a directed node $a = (u \to v)$ $\text{start}(a) = u$, $\text{end}(a) = v$ and $\text{dist}_G(x, y)$ denotes the shortest-path distance in $G$ between vertices $x$ and $y$.
+
+\vspace{1em}
+\noindent
+The goal is to find a directed path in $H$ from $s$ to $t$ that visits exactly one node from each set $A_i$, minimizing the sum of arc costs in the GTSPP instance built.
+
+\vspace{1em}
+\noindent
+Let $\mathcal{S}_{\text{gtspp}}$ denote the set of all feasible $s$-$t$ paths in $H$ that visit one node per set $A_i$, and let $\text{OPT}_{\text{gtspp}} = \min_{Q \in \mathcal{S}_{\text{gtspp}}} c_H(Q)$ be the optimal value, where $c_H(Q)$ is the total cost of path $Q$ in $H$.
+
+\section*{Equivalence of the Two Problems}
+The equivalence proof shows that every feasible MIEPP path can be mapped to a GTSPP path of no greater cost, with exact cost preservation in one direction and cost upper-bounding in the other. This two-way cost relationship suffices to establish equality of the optimal values
+
+\vspace{1em}
+\noindent
+Let's prove that the optimal value of the original Minimum Internal-Edge Path Problem equals the optimal value of the constructed GTSPP instance:
+\[
+    \text{OPT}_{\text{orig}} = \text{OPT}_{\text{gtspp}}.
+\]
+Moreover, from any optimal solution to one problem, one can construct an optimal solution to the other in polynomial time.
+
+\vspace{1em}
+\noindent
+The proof consists of two directions: (1) showing that any GTSPP solution yields an original solution with the same cost, and (2) showing that any original solution yields a GTSPP solution with at most the same cost.
+
+\vspace{1em}
+\noindent
+\textbf{GTSPP to Original} Given any feasible GTSPP solution $Q \in \mathcal{S}_{\text{gtspp}}$ with cost $c_H(Q)$, one can construct a feasible path $P \in \mathcal{P}_{\text{orig}}$ in the original graph $G$ with cost $c(P) = c_H(Q)$.
+
+\begin{proof}
+    Let $Q$ be the GTSPP path:
+    \[
+        s \to a_1 \to a_2 \to \cdots \to a_n \to t,
+    \]
+    where $a_i \in A_{\pi(i)}$ for some permutation $\pi$ of $\{1, \dots, n\}$.
+
+    \vspace{1em}
+    \noindent
+    By the definitions of the arc costs in $H$ we have the following:
+
+    \begin{itemize}
+        \item $d(s, a_1) = \min_{v \in V} \text{dist}_G(v, \text{start}(a_1)) + w(a_1)$
+        \item $d(a_i, a_{i+1}) = \text{dist}_G(\text{end}(a_i), \text{start}(a_{i+1})) + w(a_{i+1})$ for $i = 1, \dots, n-1$
+        \item $d(a_n, t) = 0$
+    \end{itemize}
+
+    \vspace{1em}
+    \noindent
+    Let $v_0^*$ be a vertex achieving the minimum in the expression for $d$, we construct a path $P$ in $G$ as follows:
+
+    \begin{enumerate}
+        \item Start at vertex $v_0^*$.
+        \item Take a shortest path in $G$ from $v_0^*$ to $\text{start}(a_1)$ (cost = $\text{dist}_G(v_0^*, \text{start}(a_1))$).
+        \item Traverse the internal edge corresponding to $a_1$ from $\text{start}(a_1)$ to $\text{end}(a_1)$ (cost = $w(a_1)$).
+        \item For $i = 1$ to $n-1$:
+              \begin{enumerate}
+                  \item Take a shortest path in $G$ from $\text{end}(a_i)$ to $\text{start}(a_{i+1})$ (cost = $\text{dist}_G(\text{end}(a_i), \text{start}(a_{i+1}))$).
+                  \item Traverse the internal edge corresponding to $a_{i+1}$ (cost = $w(a_{i+1})$).
+              \end{enumerate}
+    \end{enumerate}
+
+    \vspace{1em}
+    \noindent
+    The total cost of $P$ is:
+    \begin{align*}
+        c(P) & = \text{dist}_G(v_0^*, \text{start}(a_1)) + w(a_1)                                                          \\
+             & \quad + \sum_{i=1}^{n-1} \left[ \text{dist}_G(\text{end}(a_i), \text{start}(a_{i+1})) + w(a_{i+1}) \right].
+    \end{align*}
+
+    \vspace{1em}
+    \noindent
+    By construction of $v_0^*$ and the definition of $d$, we have:
+    \begin{align*}
+        c(P) & = \min_{v \in V} \text{dist}_G(v, \text{start}(a_1)) + w(a_1)                                              \\
+             & \quad + \sum_{i=1}^{n-1} \left[ \text{dist}_G(\text{end}(a_i), \text{start}(a_{i+1})) + w(a_{i+1}) \right] \\
+             & = d(s, a_1) + \sum_{i=1}^{n-1} d(a_i, a_{i+1})                                                             \\
+             & = c_H(Q).
+    \end{align*}
+
+    \vspace{1em}
+    \noindent
+    The path $P$ traverses internal edges $a_1, \dots, a_n$, and since each $a_i$ belongs to a distinct cluster $A_{\pi(i)}$, it visits every cluster at least once. Thus $P \in \mathcal{P}_{\text{orig}}$ and $c(P) = c_H(Q)$.
+\end{proof}
+
+\vspace{1em}
+\noindent
+\textbf{Original to GTSPP} Given any feasible original path $P \in \mathcal{P}_{\text{orig}}$ with cost $c(P)$, one can construct a feasible GTSPP solution $Q \in \mathcal{S}_{\text{gtspp}}$ with cost $c_H(Q) \leq c(P)$.
+
+\begin{proof}
+    Let $P$ be a feasible path in $G$ that traverses at least one internal edge from each cluster. For each cluster $C_i$, let $a_i$ be the \emph{first} directed internal edge from $C_i$ traversed by $P$, with the direction matching the traversal order in $P$. Let $\pi$ be the permutation such that $P$ traverses $a_{\pi(1)}, a_{\pi(2)}, \dots, a_{\pi(n)}$ in that order.
+
+
+    \vspace{1em}
+    \noindent
+    Consider the GTSPP path $Q$:
+    \[
+        s \to a_{\pi(1)} \to a_{\pi(2)} \to \cdots \to a_{\pi(n)} \to t.
+    \]
+
+    \vspace{1em}
+    \noindent
+    We now bound $c_H(Q)$ in terms of $c(P)$. Let $v_{\text{start}}$ be the starting vertex of $P$. The segment of $P$ from $v_{\text{start}}$ to just before traversing $a_{\pi(1)}$ has cost at least $\text{dist}_G(v_{\text{start}}, \text{start}(a_{\pi(1)}))$, since the shortest path distance is a lower bound. The traversal of $a_{\pi(1)}$ costs exactly $w(a_{\pi(1)})$. For $k = 1, \dots, n-1$, the segment of $P$ from just after traversing $a_{\pi(k)}$ to just before traversing $a_{\pi(k+1)}$ has cost at least $\text{dist}_G(\text{end}(a_{\pi(k)}), \text{start}(a_{\pi(k+1)}))$. The traversal of $a_{\pi(k+1)}$ costs exactly $w(a_{\pi(k+1)})$.
+
+    \vspace{1em}
+    \noindent
+    Therefore,
+    \[
+        c(P) \geq \text{dist}_G(v_{\text{start}}, \text{start}(a_{\pi(1)})) + w(a_{\pi(1)}) + \sum_{k=1}^{n-1} \left[ \text{dist}_G(\text{end}(a_{\pi(k)}), \text{start}(a_{\pi(k+1)})) + w(a_{\pi(k+1)}) \right].
+    \]
+
+    \vspace{1em}
+    \noindent
+    Now, by definition of the GTSPP arc costs:
+    \begin{align*}
+        d(s, a_{\pi(1)})            & = \min_{v \in V} \text{dist}_G(v, \text{start}(a_{\pi(1)})) + w(a_{\pi(1)})            \\
+                                    & \leq \text{dist}_G(v_{\text{start}}, \text{start}(a_{\pi(1)})) + w(a_{\pi(1)}),        \\
+        d(a_{\pi(k)}, a_{\pi(k+1)}) & = \text{dist}_G(\text{end}(a_{\pi(k)}), \text{start}(a_{\pi(k+1)})) + w(a_{\pi(k+1)}).
+    \end{align*}
+
+    \vspace{1em}
+    \noindent
+    Hence,
+    \[
+        c_H(Q) = d(s, a_{\pi(1)}) + \sum_{k=1}^{n-1} d(a_{\pi(k)}, a_{\pi(k+1)}) \leq c(P).
+    \]
+    Thus the constructed GTSPP solution $Q$ is a feasible solution with $c_H(Q) \leq c(P)$.
+\end{proof}
+
+\noindent
+\textbf{$\text{OPT}_{\text{orig}} = \text{OPT}_{\text{gtspp}}$} Let's prove $\text{OPT}_{\text{orig}} = \text{OPT}_{\text{gtspp}}$. For any original path $P \in \mathcal{P}_{\text{orig}}$, there exists a GTSPP solution $Q \in \mathcal{S}_{\text{gtspp}}$ with $c_H(Q) \leq c(P)$. In particular, for an \emph{optimal} original path $P^*$ with $c(P^*) = \text{OPT}_{\text{orig}}$, we get a GTSPP solution $Q'$ with $c_H(Q') \leq \text{OPT}_{\text{orig}}$. Since $\text{OPT}_{\text{gtspp}}$ is the minimum over all GTSPP solutions,
+\[
+    \text{OPT}_{\text{gtspp}} \leq c_H(Q') \leq \text{OPT}_{\text{orig}}.
+\]
+
+\vspace{1em}
+\noindent
+Also, for any GTSPP solution $Q \in \mathcal{S}_{\text{gtspp}}$, there exists an original path $P \in \mathcal{P}_{\text{orig}}$ with $c(P) = c_H(Q)$. In particular, for an \emph{optimal} GTSPP solution $Q^*$ with $c_H(Q^*) = \text{OPT}_{\text{gtspp}}$, we get an original path $P'$ with $c(P') = \text{OPT}_{\text{gtspp}}$. Since $\text{OPT}_{\text{orig}}$ is the minimum over all original paths,
+\[
+    \text{OPT}_{\text{orig}} \leq c(P') = \text{OPT}_{\text{gtspp}}.
+\]
+
+\vspace{1em}
+\noindent
+Combining inequalities the above inequalities yields:
+\[
+    \text{OPT}_{\text{orig}} \leq \text{OPT}_{\text{gtspp}} \leq \text{OPT}_{\text{orig}},
+\]
+which implies $\text{OPT}_{\text{orig}} = \text{OPT}_{\text{gtspp}}$. Thus, mapping the optimal GTSPP solution yields an optimal solution in the original problem.
+
+\section*{NP-Completeness}
+We now prove that MIEPP\footnote{More precisely the decision version of MIEPP that corresponds to answering the following question : Does there exist a path $P$ in $G$ that traverses at least one internal edge from every cluster $C_i$ such that $\sum_{e \in P} c(e) \leq K$?} is NP-complete by showing it is in NP and NP-hard.
+
+\vspace{1em}
+\noindent
+\textbf{NP-Membership} Consider a certificate consisting of a sequence of vertices $P = (v_1, v_2, \dots, v_k)$ representing a path in $G$ with a given cost. To verify this certificate, we iterate through the path edges $(v_j, v_{j+1})$ and verify that each edge exists in $E$. To check cluster coverage, we maintain a boolean flag for each cluster $C_1, \dots, C_n$. If an edge $e = (u, v)$ satisfies $u, v \in C_i$, mark cluster $C_i$ as visited. At the end of the traversal, check if all $n$ flags are set. We also sum the weights of the edges in $P$ to verify the total cost.
+The size of the certificate is $O(|V|)$, and the verification steps require $O(|P|) \subseteq O(|V|)$ operations. Since this is polynomial in the input size, the problem is in NP.
+
+\vspace{1em}
+\noindent
+\textbf{NP-Hardness.} NP-hardness is proved by providing a polynomial-time reduction from the Hamiltonian Path problem to MIEPP. The reduction encodes each vertex of the original graph as a cluster containing a single zero-cost internal edge, and creates external edges between clusters to mirror the edges of the original graph. The key observation is that a Hamiltonian path corresponds to a MIEPP solution using exactly $n-1$ external edges (each of cost 1) and $n$ internal edges (each of cost 0), giving total cost $n-1$, and conversely any MIEPP solution of cost $\le n-1$ must correspond to a Hamiltonian path. Next is the formal construction and proof.
+
+\vspace{1em}
+\noindent
+Given an instance of Hamiltonian Path $H = (V_H, E_H)$ with $n = |V_H|$ vertices, we construct an instance of  $(G, \mathcal{C}, \text{cost})$ as follows:
+\begin{itemize}
+    \item \textbf{Clusters:} For each vertex $v_i \in V_H$, create a cluster $C_i \in \mathcal{C}$.
+    \item \textbf{Internal Edges:} Inside each cluster $C_i$, create two nodes $x_i$ and $y_i$, and a single internal edge $e_i = (x_i, y_i)$. Set $\text{cost}(e_i) = 0$.
+    \item \textbf{External Edges:} For every edge $(v_i, v_j) \in E_H$ in the original graph, create four external edges in $G$: $(x_i, x_j)$, $(x_i, y_j)$, $(y_i, x_j)$, and $(y_i, y_j)$. Set $\text{cost} = 1$ for all external edges.
+    \item \textbf{Target Cost:} Set $K = n - 1$.
+\end{itemize}
+
+\vspace{1em}
+\noindent \textbf{Correctness of the Reduction:}
+
+\noindent ($\Rightarrow$) Suppose $H$ has a Hamiltonian path $v_{\pi(1)}, v_{\pi(2)}, \dots, v_{\pi(n)}$. We construct a path in the MIEPP instance as follows\footnote{The external connection between $y_{\pi(k)}$ and $x_{\pi(k+1)}$ exists because the reduction adds all four edges between adjacent clusters in $H$}:
+\[
+    (x_{\pi(1)} \to y_{\pi(1)}) \xrightarrow{\text{ext}} (x_{\pi(2)} \to y_{\pi(2)}) \xrightarrow{\text{ext}} \cdots \xrightarrow{\text{ext}} (x_{\pi(n)} \to y_{\pi(n)})
+\]
+This path traverses the internal edge $(x_{\pi(k)}, y_{\pi(k)})$ in every cluster $C_{\pi(k)}$. It uses exactly $n$ internal edges (total cost $0$) and exactly $n-1$ external edges (each of cost $1$) to connect the $n$ clusters in sequence, yielding a total cost of $n-1$. Thus, a valid solution to MIEPP exists.
+
+\vspace{1em}
+\noindent ($\Leftarrow$) Given an MIEPP path $P$ with cost $\leq n-1$ visiting all clusters, note that internal edges cost 0 and external edges cost 1, so $P$ contains at most $n-1$ external edges. Let the sequence of clusters visited by $P$ be $S = (C_{p_1}, C_{p_2}, \dots, C_{p_m})$. A transition between distinct clusters requires an external edge. To visit $n$ distinct clusters, any path/walk requires at least $n-1$ transitions (edges between clusters). Since the cost is exactly bounded by $n-1$, $P$ must make exactly $n-1$ transitions between clusters and never revisit a cluster (backtracking would require extra edges, increasing cost $> n-1$).Therefore, the sequence of clusters defines a simple path of length $n$ covering all clusters. An external edge exists between $C_i$ and $C_j$ only if $(v_i, v_j) \in E_H$. Thus, the sequence of clusters corresponds to a Hamiltonian Path in $H$.
+
+\vspace*{1em}
+\noindent
+Since MIEPP (Decision) is in NP and NP-hard, we conclude that it is NP-Complete. Consequently, the MIEPP (Optimization) is NP-Hard.
+
+\section*{Solvability}
+To consider any solution for our built GTSPP instance we need to account for its structure and properties. For obtaining exact solutions, the state-space search algorithm by Rice and Tsotras \cite{Rice2012} is directly applicable, as it requires only a directed graph with non-negative edge weights. Its time complexity is $O^*(2^n \cdot |E_{\text{int}}|^2)$, where $n$ is the number of clusters and $|E_{\text{int}}|$ the number of internal edges. A crucial observation is that although each cluster may contain arbitrarily many internal edges, the exponential term in the complexity is only $2^n$ rather than something like $\prod_{i=1}^n |E_i|$. The reason is that the dynamic programming state tracks which clusters have been visited (giving $2^n$ possibilities) together with the last two directed edges used (giving the $|E_{\text{int}}|^2$ factor). The algorithm does not need to remember which specific internal edge was used in each already-visited cluster, only whether the cluster has been visited at all. This insight is key to understanding why the algorithm remains fixed-parameter tractable in $n$.
+
+\vspace*{1em}
+\noindent
+For approximation, the graph $H$ is complete and its arc costs satisfy the triangle inequality (see \cref{app:triangle}). However, the $H$ graph we have built is directed\footnote{We can easily check that the distance from $u$ to $v$ is different from that from $v$ to $u$ by construction}. Consequently, standard constant-factor approximation algorithms for the undirected GTSPP (such as \cite{Sun2023} or \cite{Li2025}) do not directly apply to our constructed instance $H$. While this does not rule out alternative approximation strategies on the original undirected graph $G$, the reduction to GTSPP specifically yields a directed instance, constraining the choice of applicable algorithms to those handling asymmetric costs.
+
+\vspace*{1em}
+\noindent
+Recently, Richter \cite{Richter2025} proposed a construction polynomial-time heuristic with a complexity of $O(|E_{\text{int}}|^4)$ for GTSPP that achieves near-optimal solutions (within $\approx 1.2 \% $) for the tested scenarios. Though it does not provide any optimality garantee, It imposes very little constraints on the instance of the problem.
+
+\pagebreak
+\begin{appendices}
+    \section{Proof of Triangle Inequality for Arc Costs in GTSPP Instance}\label{app:triangle}
+
+    For any $a,b,c \in A$, we need to show $d(a,c) \leq d(a,b) + d(b,c)$. By definition:
+    \begin{align*}
+        d(a,c)          & = \text{dist}_G(\text{end}(a), \text{start}(c)) + w(c)                                                        \\
+        d(a,b) + d(b,c) & = \text{dist}_G(\text{end}(a), \text{start}(b)) + w(b) + \text{dist}_G(\text{end}(b), \text{start}(c)) + w(c)
+    \end{align*}
+    Using the triangle inequality for shortest paths in $G$:
+    \begin{align*}
+        \text{dist}_G(\text{end}(a), \text{start}(c)) & \leq \text{dist}_G(\text{end}(a), \text{start}(b)) + \text{dist}_G(\text{start}(b), \text{end}(b)) + \text{dist}_G(\text{end}(b), \text{start}(c)) \\
+                                                      & \leq \text{dist}_G(\text{end}(a), \text{start}(b)) + w(b) + \text{dist}_G(\text{end}(b), \text{start}(c))
+    \end{align*}
+    where the last inequality follows because $\text{dist}_G(\text{start}(b), \text{end}(b)) \leq w(b)$ (the edge corresponding to $b$ provides a path of cost $w(b)$). Adding $w(c)$ to both sides gives the desired inequality.
+\end{appendices}
+
+\pagebreak
+
+% \begin{thebibliography}{99}
+%     \bibitem{Rice2012} Rice, M. N., \& Tsotras, V. J. (2012). Exact graph search algorithms for generalized traveling salesman path problems. In R. Klasing (Ed.), \textit{Experimental Algorithms} (pp. 344--355). Springer Berlin Heidelberg.
+
+%     \bibitem{Sun2023} Sun, J., Gutin, G., Li, P., Shi, P., \& Zhang, X. (2023). An LP-based approximation algorithm for the generalized traveling salesman path problem. \textit{Theoretical Computer Science}, 941, 180--190. \url{https://doi.org/10.1016/j.tcs.2022.11.013}
+
+%     \bibitem{Richter2025} Richter, P. (2025). The generalized traveling salesman path problem GTSPP -- An impactful construction algorithm. \textit{Proceedings}, 1--5.
+% \end{thebibliography}
+
+\bibliographystyle{plain}
+\begin{thebibliography}{9}
+
+    \bibitem{Rice2012}
+    M. N. Rice and V. J. Tsotras.
+    Exact graph search algorithms for generalized traveling salesman path problems.
+    In R. Klasing (Ed.), \emph{Experimental Algorithms}, pages 344--355. Springer Berlin Heidelberg, 2012.
+
+    \bibitem{Sun2023}
+    J. Sun, G. Gutin, P. Li, P. Shi, and X. Zhang.
+    An LP-based approximation algorithm for the generalized traveling salesman path problem.
+    \emph{Theoretical Computer Science}, 941:180--190, 2023.
+
+    \bibitem{Richter2025}
+    P. Richter.
+    The generalized traveling salesman path problem GTSPP -- An impactful construction algorithm.
+    In \emph{Proceedings}, pages 1--5, 2025.
+
+    \bibitem{Li2025}
+    R. Li, X. Meng, J. Sun, Y. Wang.
+    1.6-Approximation algorithm for generalized traveling salesman path problem.
+    In Y. Chen, X. Gao, X. Sun, A. Zhang (Eds.), \emph{Computing and Combinatorics. COCOON 2024}. Lecture Notes in Computer Science, vol. 15161, pages 1--5. Springer, Singapore, 2025.
+    \url{https://doi.org/10.1007/978-981-96-1090-7_18}
+
+\end{thebibliography}
+\end{document}
